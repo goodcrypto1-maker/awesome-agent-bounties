@@ -113,7 +113,7 @@ def main():
     timings, compressions, p95s = load_timings(args.benchmarks)
     print("kind,median_ns,p95_batch_mean_ns,sha256_compressions,median_ns_per_signature_byte")
     for kind, values in timings.items():
-        size = 64 if kind == "schnorr" else 548 if kind == "stateful-depth1" else 5777
+        size = 64 if kind == "schnorr" else 548 if kind.startswith("stateful-") else 5777
         print(f"{kind},{median(values):.1f},{p95s[kind]:.1f},{compressions.get(kind, '')},{median(values) / size:.3f}")
 
     # Compare a simple scaled model with the same reference at the maximum
