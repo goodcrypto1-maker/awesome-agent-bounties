@@ -116,10 +116,13 @@ def main():
         size = 64 if kind == "schnorr" else 548 if kind == "stateful-depth1" else 5777
         print(f"{kind},{median(values):.1f},{p95s[kind]:.1f},{compressions.get(kind, '')},{median(values) / size:.3f}")
 
-    # Apply the published maximum work count with a measured high-work cost per
-    # compression. The result is a model for one core, not a measured worst run.
-    worst_ns = p95s["stateless-high"] * STATELESS_COMPRESSION_BOUND / compressions["stateless-high"]
-    print(f"# Stateless maximum-work scenario (scaled, not measured): {worst_ns:.1f} ns")
+    # Compare a simple scaled model with the same reference at the maximum
+    # workload. The latter is valid verification plus additional WOTS-TW work.
+    scaled_ns = p95s["stateless-high"] * STATELESS_COMPRESSION_BOUND / compressions["stateless-high"]
+    envelope_ns = p95s["stateless-work-envelope"]
+    worst_ns = max(scaled_ns, envelope_ns)
+    print(f"# Stateless maximum-work linear estimate: {scaled_ns:.1f} ns")
+    print(f"# Stateless maximum-work reference workload envelope: {envelope_ns:.1f} ns")
     print(f"# Schnorr to maximum-work stateless per-byte cost ratio: {(p95s['schnorr'] / 64) / (worst_ns / 5777):.3f}")
 
     rows = (Transaction("Schnorr", 154, p95s["schnorr"]),
