@@ -39,13 +39,15 @@ def fixtures(reference, count, jobs, reference_path):
     return public, (0, stateful_message, stateful_signature), stateless
 
 
-def count_compressions(reference, message, signature, public):
+def count_compressions(reference, message, signature, public, cached_prefix=None):
     original = reference.sha256
     compressions = 0
 
     def counted_sha256(data):
         nonlocal compressions
         compressions += (len(data) + 9 + 63) // 64
+        if cached_prefix is not None and data.startswith(cached_prefix):
+            compressions -= 1
         return original(data)
 
     reference.sha256 = counted_sha256
@@ -54,6 +56,21 @@ def count_compressions(reference, message, signature, public):
     finally:
         reference.sha256 = original
     return compressions
+
+
+def cache_seed_prefix(reference, public):
+    original = reference.sha256
+    prefix = public[:16] + bytes(48)
+    seed_state = sha256(prefix)
+
+    def cached_sha256(data):
+        if not data.startswith(prefix):
+            return original(data)
+        state = seed_state.copy()
+        state.update(data[len(prefix):])
+        return state.digest()
+
+    return prefix, cached_sha256
 
 
 def time_fixture(reference, kind, item, compressions, public, writer):
@@ -74,19 +91,17 @@ def time_maximum_work(reference, item, observed_compressions, public, writer):
     compression_bound = 2792
     additional_compressions = compression_bound - observed_compressions
     assert additional_compressions >= 0
-    extra_steps, remainder = divmod(additional_compressions, 2)
     seed = public[:16]
+    steps_per_chain = (1 << reference.WOTS_TW_CHAIN_BITS) - 1
     for batch in range(21):
         start = perf_counter_ns()
         for _ in range(16):
             assert reference.shrincs_verify(message, signature, b"", public)
             node = bytes(16)
-            for extra_index in range(extra_steps):
-                chain, step = divmod(extra_index, 15)
-                address = reference.WotsTwHash(0, 0, 0, chain, step)
+            for extra_index in range(additional_compressions):
+                chain, step = divmod(extra_index, steps_per_chain)
+                address = reference.WotsTwHash(0, 0, 0, chain % reference.WOTS_TW_CHAIN_COUNT, step)
                 node = reference.F(seed, address, node)
-            if remainder:
-                reference.sha256(node)
         writer.writerow(("stateless-work-envelope", index, len(signature), compression_bound, batch,
                          (perf_counter_ns() - start) / 16))
 
@@ -104,20 +119,28 @@ def main():
     import shrincs
 
     public, stateful, stateless = fixtures(shrincs, args.stateless_count, args.jobs, reference_path)
-    counts = [count_compressions(shrincs, message, sig, public) for _, message, sig in stateless]
+    uncached = [count_compressions(shrincs, message, sig, public) for _, message, sig in stateless]
+    uncached_stateful = count_compressions(shrincs, stateful[1], stateful[2], public)
+    prefix, cached_sha256 = cache_seed_prefix(shrincs, public)
+    counts = [count_compressions(shrincs, message, sig, public, prefix) for _, message, sig in stateless]
     idx_by_count = sorted(range(len(counts)), key=counts.__getitem__)
-    rows = [("stateful-depth1", stateful, count_compressions(shrincs, stateful[1], stateful[2], public))]
+    high = idx_by_count[-1]
+    stateful_cost = count_compressions(shrincs, stateful[1], stateful[2], public, prefix)
+    rows = [("stateful-depth1", stateful, stateful_cost)]
     pick = [idx_by_count[0], idx_by_count[len(counts) // 2], idx_by_count[-1]]
     for kind, index in zip(("stateless-low", "stateless-median", "stateless-high"), pick):
         rows.append((kind, stateless[index], counts[index]))
 
-    print("# Successful stateless SHA-256 compression counts by fixture index")
-    print("#", ",".join(str(n) for n in counts))
+    print("# Stateless SHA-256 compression counts by valid fixture index, uncached then cached")
+    print("# Uncached", ",".join(str(n) for n in uncached))
+    print("# Cached", ",".join(str(n) for n in counts))
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("kind", "fixture", "signature_bytes", "sha256_compressions", "batch", "ns_per_verify"))
+    time_fixture(shrincs, "stateful-uncached", stateful, uncached_stateful, public, writer)
+    time_fixture(shrincs, "stateless-high-uncached", stateless[high], uncached[high], public, writer)
+    shrincs.sha256 = cached_sha256
     for kind, item, compressions in rows:
         time_fixture(shrincs, kind, item, compressions, public, writer)
-    high = idx_by_count[-1]
     time_maximum_work(shrincs, stateless[high], counts[high], public, writer)
 
 
