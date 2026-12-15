@@ -1,0 +1,34 @@
+kind,median_ns,p95_batch_mean_ns,sha256_compressions,median_ns_per_signature_byte
+schnorr,59707.7,60242.0,,932.933
+stateful-uncached,1065409.8,1513696.3,498,1944.178
+stateless-high-uncached,8323319.1,10480769.9,3433,1440.768
+stateful-depth1,1453187.7,1459303.8,255,2651.802
+stateless-low,7761876.4,9350962.2,1472,1343.583
+stateless-median,8809042.2,9657828.4,1577,1524.847
+stateless-high,10407515.2,10644085.4,1742,1801.543
+stateless-work-envelope,14287137.5,17051680.0,2792,2473.107
+# Stateless maximum-work linear estimate: 17059866.0 ns
+# Stateless maximum-work reference workload envelope: 17051680.0 ns
+# Schnorr to maximum-work stateless per-byte cost ratio: 0.319
+limit_WU,mix,tx_per_block,wire_MB,inbound_kbps,year_TB,verify_s,sync_net_days,sync_cpu_days,sync_serial_days
+4000000,stateful,3352,2.6189,34.92,0.1377,4.8916,0.510,2.976,3.486
+4000000,stateless,622,3.7386,49.85,0.1965,10.6112,0.728,6.455,7.183
+4000000,half by count,1048,3.5590,47.45,0.1871,9.7040,0.693,5.903,6.596
+8000000,stateful,6708,5.2399,69.87,0.2754,9.7890,1.020,5.955,6.975
+8000000,stateless,1245,7.4822,99.76,0.3933,21.2395,1.457,12.921,14.377
+8000000,half by count,2100,7.1305,95.07,0.3748,19.4451,1.388,11.829,13.217
+42000000,stateful,35231,27.5164,366.89,1.4463,51.4127,5.357,31.276,36.633
+42000000,stateless,6541,39.3059,524.08,2.0659,111.5886,7.652,67.883,75.535
+42000000,half by count,11034,37.4614,499.49,1.9690,102.1703,7.292,62.154,69.446
+# Arrival spread sample: 1000 common blocks, heights 940947 through 941944
+# Absolute time difference: median 0.167s, p90 1.386s, max 15.110s
+interval_s,overlap_median_pct,overlap_p90_pct,stateful_extra_TB,stateless_extra_TB,half_extra_TB,unconfirmed_21s_next_pct,unconfirmed_21s_second_pct,unconfirmed_292s_next_pct,unconfirmed_292s_second_pct
+600,0.0278,0.2307,0.0000,0.0000,0.0000,96.5605,99.9402,61.4672,91.3812
+300,0.0557,0.4609,0.1377,0.1965,0.1871,93.2394,99.7661,37.7822,74.5568
+120,0.1391,1.1483,0.5506,0.7860,0.7482,83.9457,98.6362,8.7744,30.1254
+60,0.2779,2.2834,1.2389,1.7685,1.6835,70.4688,95.1329,0.7699,4.5167
+# Selfish-mining thresholds in the standard stylized model, by assumed tie share
+gamma=0.00, threshold=0.3333
+gamma=0.25, threshold=0.3000
+gamma=0.50, threshold=0.2500
+gamma=0.75, threshold=0.1667
